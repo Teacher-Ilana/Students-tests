@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caroline Racine — End of Course Test</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #f7f6f3; color: #1a1a1a; min-height: 100vh; padding: 0 0 2rem; }
+  .page { max-width: 720px; margin: 0 auto; padding: 0 1rem; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { position: sticky; top: 0; z-index: 100; background: #f7f6f3; padding: 0.75rem 0 0.5rem; margin-bottom: 0.5rem; }
+  .progress-track { height: 8px; background: #e5e5e5; border-radius: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #FCA40D, #95D605); border-radius: 20px; width: 0%; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+  .progress-pct { font-size: 12px; font-weight: 600; color: #FCA40D; }
+  .progress-label { font-size: 11px; color: #aaa; }
+
+  .header { border-left: 4px solid #FCA40D; padding-left: 1rem; margin: 1.25rem 0 1.75rem; }
+  .header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+  .header p { font-size: 14px; color: #666; }
+
+  .tab-row { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab-btn { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 7px 16px; border-radius: 20px; border: 1px solid #ddd; background: white; color: #666; cursor: pointer; transition: all .15s; }
+  .tab-btn:hover { border-color: #FCA40D; color: #FCA40D; }
+  .tab-btn.active { background: #FCA40D; color: white; border-color: #FCA40D; font-weight: 600; }
+  .tab-btn.done { border-color: #95D605; color: #2a5a05; }
+  .tab-btn.done::after { content: ' ✓'; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #FCA40D; margin-bottom: .75rem; }
+  .instr { font-size: 14px; color: #666; margin-bottom: 1.25rem; line-height: 1.6; }
+
+  /* Match grid */
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .match-col { display: flex; flex-direction: column; gap: 7px; }
+  .match-col-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+
+  .drag-item { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 9px 13px; border-radius: 8px; border: 1px solid #ddd; background: white; color: #1a1a1a; cursor: grab; user-select: none; line-height: 1.4; transition: border-color .15s, opacity .15s; }
+  .drag-item:hover { border-color: #FCA40D; }
+  .drag-item.dragging { opacity: .4; }
+  .drag-item.used { opacity: .3; cursor: default; pointer-events: none; }
+
+  .drop-zone { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 9px 13px; border-radius: 8px; border: 2px dashed #ccc; background: #fafafa; color: #999; min-height: 44px; line-height: 1.4; transition: border-color .15s, background .15s; }
+  .drop-zone.over { border-color: #FCA40D; background: white; }
+  .drop-zone.correct { border: 2px solid #95D605; background: #f0fada; color: #2a5a05; font-weight: 500; }
+  .drop-zone.wrong { border: 2px solid #e55; background: #fff0f0; color: #a00; }
+  .ctx-reveal { margin-top: 7px; font-size: 12px; color: #2a5a05; font-style: italic; display: none; padding: 5px 8px; background: rgba(149,214,5,.12); border-radius: 5px; line-height: 1.4; }
+
+  .check-btn { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 8px 20px; border-radius: 20px; border: none; background: #FCA40D; color: white; font-weight: 600; cursor: pointer; margin-top: 1rem; display: block; transition: background .15s; }
+  .check-btn:hover { background: #e0920b; }
+  .score-bar { display: flex; align-items: center; gap: 10px; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #eee; }
+  .score-badge { background: #FCA40D; color: white; font-size: 13px; font-weight: 600; padding: 5px 16px; border-radius: 20px; }
+  .reset-btn { font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; padding: 5px 14px; border-radius: 20px; border: 1px solid #ddd; background: transparent; color: #999; cursor: pointer; }
+  .reset-btn:hover { border-color: #aaa; color: #666; }
+
+  .gap-block { background: white; border: 1px solid #eee; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: .75rem; }
+  .gap-num { font-size: 11px; font-weight: 600; color: #FCA40D; margin-bottom: 7px; }
+  .gap-sentence { font-size: 15px; color: #1a1a1a; line-height: 2.4; }
+  .gap-blank { display: inline-block; border-bottom: 2px solid #FCA40D; min-width: 130px; height: 1.2em; vertical-align: bottom; cursor: pointer; text-align: center; font-weight: 600; padding: 0 6px; }
+  .gap-blank.ok { border-color: #95D605; color: #2a5a05; }
+  .gap-blank.bad { border-color: #e55; color: #a00; }
+  .word-bank { display: flex; flex-wrap: wrap; gap: 7px; margin-top: .75rem; }
+  .wb-chip { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 5px 14px; border-radius: 20px; border: 1px solid #ddd; background: white; color: #1a1a1a; cursor: pointer; transition: border-color .15s; }
+  .wb-chip:hover { border-color: #FCA40D; }
+  .wb-chip.used { opacity: .3; pointer-events: none; }
+  .fb-msg { font-size: 12px; padding: 7px 11px; border-radius: 7px; margin-top: .5rem; font-weight: 500; display: none; }
+  .fb-msg.ok { background: #f0fada; color: #2a5a05; display: block; }
+  .fb-msg.bad { background: #fff0f0; color: #a00; display: block; }
+
+  .frame-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .frame-stem { font-size: 15px; color: #1a1a1a; font-weight: 500; }
+  .frame-drop { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 7px 12px; border-radius: 8px; border: 2px dashed #ccc; background: #fafafa; color: #999; min-width: 200px; transition: border-color .15s; }
+  .frame-drop.over { border-color: #FCA40D; background: white; }
+  .frame-drop.correct { border: 2px solid #95D605; background: #f0fada; color: #2a5a05; font-weight: 500; }
+  .frame-drop.wrong { border: 2px solid #e55; background: #fff0f0; color: #a00; }
+  .endings-pool { display: flex; flex-wrap: wrap; gap: 7px; margin: .75rem 0 1rem; }
+
+  .rp-block { background: #fafafa; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; border: 1px solid #eee; }
+  .rp-title { font-size: 14px; font-weight: 600; color: #43C8E7; margin-bottom: .75rem; }
+  .rp-line { display: flex; gap: 10px; align-items: baseline; margin-bottom: .6rem; flex-wrap: wrap; }
+  .rp-speaker { font-size: 11px; font-weight: 600; color: #999; min-width: 68px; padding-top: 2px; flex-shrink: 0; }
+  .rp-text { font-size: 15px; color: #1a1a1a; line-height: 1.7; }
+  .rp-blank { display: inline-block; border-bottom: 2px solid #5DD0E7; min-width: 140px; height: 1.2em; vertical-align: bottom; cursor: pointer; text-align: center; font-weight: 600; color: #085041; padding: 0 4px; }
+  .rp-blank.correct { border-color: #95D605; color: #2a5a05; }
+  .rp-blank.wrong { border-color: #e55; color: #a00; }
+  .rp-wb { display: flex; flex-wrap: wrap; gap: 7px; margin: 5px 0 10px 78px; }
+
+  .total-box { background: white; border-radius: 12px; padding: 1.5rem; border: 1px solid #eee; margin-bottom: 1rem; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; padding: 7px 0; border-bottom: 1px solid #f0f0f0; }
+  .total-row:last-child { border: none; padding-top: 12px; }
+  .total-val { font-weight: 600; color: #FCA40D; }
+  .total-final { font-weight: 600; font-size: 18px; }
+  .percent-badge { font-size: 56px; font-weight: 600; color: #FCA40D; text-align: center; padding: 1.25rem 0 .25rem; }
+  .percent-label { font-size: 15px; color: #666; text-align: center; margin-bottom: 1.75rem; font-style: italic; }
+
+  .footer-bar { margin-top: 2rem; border-top: 3px solid #FCA40D; padding-top: 10px; }
+  .footer-logo { font-size: 12px; color: #aaa; font-style: italic; }
+
+  @media (max-width: 520px) {
+    .match-grid { grid-template-columns: 1fr; }
+    .tab-btn { font-size: 12px; padding: 6px 11px; }
+    body { padding: 0 0 2rem; }
+    .rp-wb { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div class="page">
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+  <div class="progress-meta">
+    <span class="progress-pct" id="prog-pct">0%</span>
+    <span class="progress-label" id="prog-lbl">Keep going — you've got this!</span>
+  </div>
+</div>
+
+<div class="header">
+  <h1>Caroline Racine — End of Course</h1>
+  <p>IMG Media · Business English · 60 hours · April 2026</p>
+</div>
+
+<div class="tab-row">
+  <button class="tab-btn active" id="tbtn-vocab" onclick="showTab('vocab',this)">1 · Vocab</button>
+  <button class="tab-btn" id="tbtn-gap" onclick="showTab('gap',this)">2 · Gap fill</button>
+  <button class="tab-btn" id="tbtn-frames" onclick="showTab('frames',this)">3 · Fluency frames</button>
+  <button class="tab-btn" id="tbtn-rp" onclick="showTab('rp',this)">4 · Role play</button>
+  <button class="tab-btn" id="tbtn-total" onclick="showTab('total',this)">Results</button>
+</div>
+
+<!-- SECTION 1: VOCAB -->
+<div id="tab-vocab" class="panel active">
+  <div class="section-label">Section 1 — Vocabulary matching (10 points)</div>
+  <div class="instr">Drag each expression to its correct meaning. The example in context reveals when you get it right.</div>
+  <div class="match-grid">
+    <div class="match-col"><div class="match-col-label">Expression</div><div id="phrases-col"></div></div>
+    <div class="match-col"><div class="match-col-label">Meaning</div><div id="defs-col"></div></div>
+  </div>
+  <button class="check-btn" onclick="checkVocab()">Check score</button>
+  <div class="score-bar">
+    <div class="score-badge" id="vocab-score">0 / 10</div>
+    <button class="reset-btn" onclick="resetVocab()">Reset</button>
+  </div>
+</div>
+
+<!-- SECTION 2: GAP FILL -->
+<div id="tab-gap" class="panel">
+  <div class="section-label">Section 2 — Gap fill (8 points)</div>
+  <div class="instr">Click a word from the bank, then click the blank where it belongs.</div>
+  <div id="gap-blocks"></div>
+  <button class="check-btn" onclick="checkGap()">Check score</button>
+  <div class="score-bar">
+    <div class="score-badge" id="gap-score">0 / 8</div>
+    <button class="reset-btn" onclick="resetGap()">Reset</button>
+  </div>
+</div>
+
+<!-- SECTION 3: FLUENCY FRAMES -->
+<div id="tab-frames" class="panel">
+  <div class="section-label">Section 3 — Fluency frames (8 points)</div>
+  <div class="instr">Drag the correct ending to complete each frame.</div>
+  <div id="frames-stems"></div>
+  <div class="section-label" style="margin-top:.75rem;">Endings</div>
+  <div class="endings-pool" id="endings-pool"></div>
+  <button class="check-btn" onclick="checkFrames()">Check score</button>
+  <div class="score-bar">
+    <div class="score-badge" id="frames-score">0 / 8</div>
+    <button class="reset-btn" onclick="resetFrames()">Reset</button>
+  </div>
+</div>
+
+<!-- SECTION 4: ROLE PLAY -->
+<div id="tab-rp" class="panel">
+  <div class="section-label">Section 4 — Role play (8 points)</div>
+  <div class="instr">Click a word from the bank, then click the blank.</div>
+  <div id="rp-blocks"></div>
+  <button class="check-btn" onclick="checkRP()">Check score</button>
+  <div class="score-bar">
+    <div class="score-badge" id="rp-score">0 / 8</div>
+    <button class="reset-btn" onclick="resetRP()">Reset</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="tab-total" class="panel">
+  <div class="section-label">Results</div>
+  <div class="percent-badge" id="percent-display">—</div>
+  <div class="percent-label" id="percent-label">Complete all sections to see your final score</div>
+  <div class="total-box">
+    <div class="total-row"><span>1 · Vocabulary matching <small style="color:#aaa">(10 pts)</small></span><span class="total-val" id="t1">—</span></div>
+    <div class="total-row"><span>2 · Gap fill <small style="color:#aaa">(8 pts)</small></span><span class="total-val" id="t2">—</span></div>
+    <div class="total-row"><span>3 · Fluency frames <small style="color:#aaa">(8 pts)</small></span><span class="total-val" id="t3">—</span></div>
+    <div class="total-row"><span>4 · Role play <small style="color:#aaa">(8 pts)</small></span><span class="total-val" id="t4">—</span></div>
+    <div class="total-row total-final"><span>Total</span><span class="total-val" id="ttotal">—</span></div>
+  </div>
+</div>
+
+<div class="footer-bar">
+  <div class="footer-logo">Ilana, formatrice certifiée en langues · ilanacoursdelangues.ca</div>
+</div>
+</div><!-- .page -->
+
+<script>
+const TOTAL_MAX = 34;
+const MAX = { vocab: 10, gap: 8, frames: 8, rp: 8 };
+const scores = { vocab: 0, gap: 0, frames: 0, rp: 0 };
+let correctTotal = 0;
+
+function nudgeProgress() {
+  correctTotal = scores.vocab + scores.gap + scores.frames + scores.rp;
+  const pct = Math.round((correctTotal / TOTAL_MAX) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  const msgs = ['Keep going — you\'ve got this!','Nice work, keep it up!','Over halfway — strong!','Almost there!','Outstanding work!'];
+  const idx = pct < 20 ? 0 : pct < 40 ? 1 : pct < 60 ? 2 : pct < 85 ? 3 : 4;
+  document.getElementById('prog-lbl').textContent = msgs[idx];
+}
+
+function showTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'total') updateTotal();
+}
+
+function updateTotal() {
+  document.getElementById('t1').textContent = scores.vocab  + ' / ' + MAX.vocab;
+  document.getElementById('t2').textContent = scores.gap    + ' / ' + MAX.gap;
+  document.getElementById('t3').textContent = scores.frames + ' / ' + MAX.frames;
+  document.getElementById('t4').textContent = scores.rp     + ' / ' + MAX.rp;
+  const raw = scores.vocab + scores.gap + scores.frames + scores.rp;
+  const pct = Math.round((raw / TOTAL_MAX) * 100);
+  document.getElementById('ttotal').textContent = raw + ' / ' + TOTAL_MAX;
+  document.getElementById('percent-display').textContent = pct + '%';
+  let label = '';
+  if (pct >= 90)      label = 'Outstanding — 60 hours well spent. 🌟';
+  else if (pct >= 75) label = 'Really strong. A few things to polish.';
+  else if (pct >= 60) label = 'Good progress — keep building on this!';
+  else                label = "Great effort — let's review together.";
+  document.getElementById('percent-label').textContent = label;
+}
+
+function shuffle(a) { return a.sort(() => Math.random() - .5); }
+
+// ── SECTION 1: VOCAB ─────────────────────────────────────────────────────────
+const vocabData = [
+  { phrase: 'smooth things over',   def: 'Calm a tense situation',                    ex: 'I just called to smooth things over — I didn\'t want any bad feelings.' },
+  { phrase: 'bring up to speed',    def: 'Give someone the latest information quickly', ex: 'I\'ll bring you up to speed before the client call.' },
+  { phrase: 'nip it in the bud',    def: 'Stop a problem before it grows',             ex: 'We noticed it early and nipped it in the bud.' },
+  { phrase: 'circle back',          def: 'Return to a previous topic',                 ex: 'I\'d like to circle back to the results we discussed.' },
+  { phrase: 'off the top of my head',def: 'From memory, approximately',               ex: 'I don\'t have that off the top of my head — let me check.' },
+  { phrase: 'fall through',         def: 'Fail / not happen as planned',               ex: 'The partnership fell through at the last minute.' },
+  { phrase: 'foot traffic',         def: 'Number of visitors passing by',              ex: 'We had great foot traffic at our booth all morning.' },
+  { phrase: 'touch and go',         def: 'Uncertain — could change either way',        ex: 'The schedule is a bit touch and go this week.' },
+  { phrase: 'actionable',           def: 'Something you can act on directly',          ex: 'These are actionable insights we can use right now.' },
+  { phrase: 'pain point',           def: 'A problem the client wants solved',          ex: 'We addressed their main pain points in the first call.' },
+];
+
+let draggedPhrase = null;
+function buildVocab() {
+  const pc = document.getElementById('phrases-col');
+  const dc = document.getElementById('defs-col');
+  pc.innerHTML = ''; dc.innerHTML = '';
+  shuffle([...vocabData]).forEach(v => {
+    const d = document.createElement('div');
+    d.className = 'drag-item'; d.textContent = v.phrase; d.dataset.phrase = v.phrase;
+    d.draggable = true;
+    d.addEventListener('dragstart', () => { draggedPhrase = v.phrase; d.classList.add('dragging'); });
+    d.addEventListener('dragend', () => d.classList.remove('dragging'));
+    d.addEventListener('touchstart', () => { draggedPhrase = v.phrase; }, { passive: true });
+    pc.appendChild(d);
+  });
+  shuffle([...vocabData]).forEach(v => {
+    const z = document.createElement('div');
+    z.className = 'drop-zone'; z.dataset.answer = v.phrase;
+    const lbl = document.createElement('div');
+    lbl.style.cssText = 'font-size:10px;font-weight:600;color:#2a5a05;margin-bottom:2px;display:none;';
+    z.appendChild(lbl);
+    z.appendChild(document.createTextNode(v.def));
+    const ctx = document.createElement('div'); ctx.className = 'ctx-reveal'; z.appendChild(ctx);
+    const handleDrop = () => {
+      if (!draggedPhrase || z.classList.contains('correct')) return;
+      if (draggedPhrase === z.dataset.answer) {
+        z.classList.add('correct');
+        lbl.textContent = '✓ ' + draggedPhrase; lbl.style.display = 'block';
+        ctx.textContent = '"' + v.ex + '"'; ctx.style.display = 'block';
+        document.querySelectorAll('#phrases-col .drag-item').forEach(d => { if (d.dataset.phrase === draggedPhrase) d.classList.add('used'); });
+        scores.vocab++; nudgeProgress();
+      } else {
+        z.classList.add('wrong'); setTimeout(() => z.classList.remove('wrong'), 900);
+      }
+      draggedPhrase = null;
+    };
+    z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+    z.addEventListener('dragleave', () => z.classList.remove('over'));
+    z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); handleDrop(); });
+    z.addEventListener('touchend', handleDrop);
+    dc.appendChild(z);
+  });
+}
+function checkVocab() { document.getElementById('vocab-score').textContent = scores.vocab + ' / ' + MAX.vocab; document.getElementById('tbtn-vocab').classList.add('done'); }
+function resetVocab() { scores.vocab = 0; nudgeProgress(); document.getElementById('vocab-score').textContent = '0 / ' + MAX.vocab; document.getElementById('tbtn-vocab').classList.remove('done'); buildVocab(); }
+buildVocab();
+
+// ── SECTION 2: GAP FILL ──────────────────────────────────────────────────────
+const gapData = [
+  { num:1, before:"I'm afraid there's been a slight ", blank:"delay", after:" — but we're already looking into it and we'll have it sorted out today.", bank:["delay","hiccup","snag"] },
+  { num:2, before:"What we're seeing right now is a slight ", blank:"dip", after:" in leads, but it's very consistent with last year.", bank:["dip","drop-off","spike"] },
+  { num:3, before:"Results have been ", blank:"fluctuating", after:" lately, which is normal given seasonality.", bank:["fluctuating","underperforming","dropping"] },
+  { num:4, before:"I don't want to ", blank:"get ahead of myself", after:", but early results look very promising.", bank:["get ahead of myself","overstep","come across"] },
+  { num:5, before:"At ", blank:"the request of", after:" the client, we adjusted the targeting strategy.", bank:["the request of","this point","the end of"] },
+  { num:6, before:"In the event ", blank:"that", after:" performance drops, we'll optimize the campaign right away.", bank:["that","of","when"] },
+  { num:7, before:"I ", blank:"used to", after:" work with marketing web before moving to Google Ads.", bank:["used to","was used to","got used to"] },
+  { num:8, before:"If we had followed through on that strategy, results would have ", blank:"been stronger", after:".", bank:["been stronger","been better","improved more"] },
+];
+
+let gapSel = null; let gapCount = 0;
+function buildGap() {
+  gapCount = 0; scores.gap = 0; nudgeProgress();
+  document.getElementById('gap-score').textContent = '0 / ' + MAX.gap;
+  const c = document.getElementById('gap-blocks'); c.innerHTML = '';
+  gapData.forEach((q, qi) => {
+    const block = document.createElement('div'); block.className = 'gap-block';
+    const num = document.createElement('div'); num.className = 'gap-num'; num.textContent = q.num + '.';
+    const sent = document.createElement('div'); sent.className = 'gap-sentence';
+    sent.appendChild(document.createTextNode(q.before));
+    const sp = document.createElement('span'); sp.className = 'gap-blank'; sp.textContent = '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0';
+    sp.dataset.answer = q.blank; sp.dataset.qi = qi; sp.onclick = () => dropGap(sp, qi);
+    sent.appendChild(sp); sent.appendChild(document.createTextNode(q.after));
+    const bank = document.createElement('div'); bank.className = 'word-bank';
+    shuffle([...q.bank]).forEach(w => {
+      const chip = document.createElement('span'); chip.className = 'wb-chip';
+      chip.textContent = w; chip.dataset.word = w; chip.dataset.qi = qi;
+      chip.onclick = () => {
+        document.querySelectorAll('.wb-chip[data-qi="' + qi + '"]').forEach(c => c.style.border = '1px solid #ddd');
+        chip.style.border = '2px solid #FCA40D'; gapSel = { word: w, qi };
+      };
+      bank.appendChild(chip);
+    });
+    const fb = document.createElement('div'); fb.className = 'fb-msg'; fb.id = 'gfb-' + qi;
+    block.appendChild(num); block.appendChild(sent); block.appendChild(bank); block.appendChild(fb);
+    c.appendChild(block);
+  });
+}
+function dropGap(sp, qi) {
+  if (!gapSel || gapSel.qi != qi) return;
+  if (sp.classList.contains('ok')) return;
+  const fb = document.getElementById('gfb-' + qi);
+  sp.textContent = gapSel.word;
+  if (gapSel.word === sp.dataset.answer) {
+    sp.classList.add('ok'); fb.className = 'fb-msg ok'; fb.textContent = '✓ Correct.';
+    document.querySelectorAll('.wb-chip[data-qi="' + qi + '"]').forEach(c => c.classList.add('used'));
+    gapCount++; scores.gap = gapCount; nudgeProgress();
+  } else {
+    sp.classList.add('bad'); fb.className = 'fb-msg bad'; fb.textContent = 'Not quite — try another.';
+    setTimeout(() => { sp.classList.remove('bad'); sp.textContent = '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0'; fb.className = 'fb-msg'; }, 1000);
+  }
+  gapSel = null;
+}
+function checkGap() { document.getElementById('gap-score').textContent = gapCount + ' / ' + MAX.gap; document.getElementById('tbtn-gap').classList.add('done'); }
+function resetGap() { buildGap(); document.getElementById('tbtn-gap').classList.remove('done'); }
+buildGap();
+
+// ── SECTION 3: FLUENCY FRAMES ─────────────────────────────────────────────────
+const framesData = [
+  { stem: 'I\'m afraid…',                          ending: 'there\'s been a slight delay, but we\'re sorting it out.' },
+  { stem: 'What I can do right now is…',            ending: 'pass the message along to Martin.' },
+  { stem: 'I don\'t want to overstep, but…',        ending: 'one small suggestion would be to test a new campaign.' },
+  { stem: 'I\'ll bring you up to speed…',           ending: 'before the call so we\'re on the same page.' },
+  { stem: 'Just a heads-up —',                      ending: 'we\'re still waiting on the video assets.' },
+  { stem: 'To give you some context…',              ending: 'last year\'s results were very similar at this time.' },
+  { stem: 'Moving forward…',                        ending: 'we\'ll focus on lead quality over volume.' },
+  { stem: 'The main takeaway is…',                  ending: 'that leads improved significantly this quarter.' },
+];
+
+let dragEnd = null;
+function buildFrames() {
+  const sd = document.getElementById('frames-stems');
+  const pd = document.getElementById('endings-pool');
+  sd.innerHTML = ''; pd.innerHTML = '';
+  framesData.forEach((f, i) => {
+    const row = document.createElement('div'); row.className = 'frame-row';
+    const stem = document.createElement('span'); stem.className = 'frame-stem'; stem.textContent = f.stem;
+    const drop = document.createElement('div'); drop.className = 'frame-drop';
+    drop.dataset.answer = f.ending; drop.id = 'fd-' + i; drop.textContent = 'drop ending here…';
+    const hd = () => {
+      if (!dragEnd || drop.classList.contains('correct')) return;
+      drop.textContent = dragEnd;
+      if (dragEnd === drop.dataset.answer) {
+        drop.classList.add('correct');
+        document.querySelectorAll('#endings-pool .drag-item').forEach(d => { if (d.dataset.ending === dragEnd) d.classList.add('used'); });
+        scores.frames++; nudgeProgress();
+      } else {
+        drop.classList.add('wrong');
+        setTimeout(() => { drop.classList.remove('wrong'); drop.textContent = 'drop ending here…'; }, 900);
+      }
+      dragEnd = null;
+    };
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); hd(); });
+    drop.addEventListener('touchend', hd);
+    row.appendChild(stem); row.appendChild(drop); sd.appendChild(row);
+  });
+  shuffle([...framesData]).forEach(f => {
+    const chip = document.createElement('div'); chip.className = 'drag-item';
+    chip.textContent = f.ending; chip.dataset.ending = f.ending; chip.draggable = true;
+    chip.addEventListener('dragstart', () => { dragEnd = f.ending; chip.classList.add('dragging'); });
+    chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+    chip.addEventListener('touchstart', () => { dragEnd = f.ending; }, { passive: true });
+    pd.appendChild(chip);
+  });
+}
+function checkFrames() {
+  let s = 0; document.querySelectorAll('[id^="fd-"]').forEach(z => { if (z.classList.contains('correct')) s++; });
+  scores.frames = s; document.getElementById('frames-score').textContent = s + ' / ' + MAX.frames;
+  document.getElementById('tbtn-frames').classList.add('done'); nudgeProgress();
+}
+function resetFrames() { scores.frames = 0; document.getElementById('frames-score').textContent = '0 / ' + MAX.frames; document.getElementById('tbtn-frames').classList.remove('done'); nudgeProgress(); buildFrames(); }
+buildFrames();
+
+// ── SECTION 4: ROLE PLAY ──────────────────────────────────────────────────────
+const rpData = [
+  {
+    title: '📞 Cold call — former client',
+    lines: [
+      { speaker: 'Client', text: 'Oh hi, yes — I remember IMG Media.' },
+      { speaker: 'Caroline', parts: ['Great! I just wanted to ', { blank: 'reach out', bank: ['reach out', 'check in', 'follow up'] }, ' and see how things are going with your campaigns.'] },
+      { speaker: 'Client', text: 'Honestly things have been a bit slow.' },
+      { speaker: 'Caroline', parts: ['I completely understand. I\'d love to ', { blank: 'set up', bank: ['set up', 'look into', 'handle'] }, ' a quick free analysis — no pressure at all.'] },
+    ]
+  },
+  {
+    title: '📊 Client call — handling bad results',
+    lines: [
+      { speaker: 'Client', text: 'The numbers look lower than last month.' },
+      { speaker: 'Caroline', parts: ['I\'m afraid there\'s been a slight ', { blank: 'dip', bank: ['dip', 'drop', 'hiccup'] }, ', but it\'s very consistent with last year at this time.'] },
+      { speaker: 'Client', text: 'Should we be worried?' },
+      { speaker: 'Caroline', parts: ['Not at all — ', { blank: 'what we\'re seeing is', bank: ['what we\'re seeing is', 'the main takeaway is', 'to give context'] }, ' normal seasonality. We\'re monitoring it closely.'] },
+    ]
+  },
+  {
+    title: '🎪 Networking — trade show opener',
+    lines: [
+      { speaker: 'Prospect', text: 'Hi! What kind of company are you with?' },
+      { speaker: 'Caroline', parts: ['I\'m with IMG Media — we help businesses get better results with Google and Meta campaigns. We\'ve developed our own AI system that we ', { blank: 'train and guide', bank: ['train and guide', 'set up and manage', 'roll out and track'] }, ' to deliver higher-quality leads.'] },
+      { speaker: 'Prospect', text: 'Interesting — we already work with an agency though.' },
+      { speaker: 'Caroline', parts: ['That makes sense — ', { blank: 'no pressure at all', bank: ['no pressure at all', 'I understand completely', 'that\'s not up to me'] }, '. A fresh perspective can always help — and everything we do is measurable.'] },
+    ]
+  }
+];
+
+let rpSel = null; let rpCount = 0;
+function buildRP() {
+  rpCount = 0; scores.rp = 0; nudgeProgress();
+  document.getElementById('rp-score').textContent = '0 / ' + MAX.rp;
+  const c = document.getElementById('rp-blocks'); c.innerHTML = '';
+  rpData.forEach((rp, ri) => {
+    const block = document.createElement('div'); block.className = 'rp-block';
+    const title = document.createElement('div'); title.className = 'rp-title'; title.textContent = rp.title;
+    block.appendChild(title);
+    rp.lines.forEach((line, li) => {
+      const row = document.createElement('div'); row.className = 'rp-line';
+      const spk = document.createElement('span'); spk.className = 'rp-speaker'; spk.textContent = line.speaker + ' :';
+      const txt = document.createElement('span'); txt.className = 'rp-text';
+      row.appendChild(spk); row.appendChild(txt); block.appendChild(row);
+      if (line.text) { txt.textContent = line.text; return; }
+      line.parts.forEach(part => {
+        if (typeof part === 'string') { txt.appendChild(document.createTextNode(part)); return; }
+        const sp = document.createElement('span'); sp.className = 'rp-blank';
+        sp.textContent = '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0';
+        sp.dataset.answer = part.blank; sp.dataset.ri = ri; sp.dataset.li = li;
+        sp.onclick = () => dropRP(sp, ri, li); txt.appendChild(sp);
+        const wb = document.createElement('div'); wb.className = 'rp-wb';
+        shuffle([...part.bank]).forEach(w => {
+          const chip = document.createElement('span'); chip.className = 'wb-chip';
+          chip.textContent = w; chip.dataset.word = w; chip.dataset.ri = ri; chip.dataset.li = li;
+          chip.onclick = () => {
+            document.querySelectorAll('.wb-chip[data-ri="' + ri + '"][data-li="' + li + '"]').forEach(c => c.style.border = '1px solid #ddd');
+            chip.style.border = '2px solid #FCA40D'; rpSel = { word: w, ri, li };
+          };
+          wb.appendChild(chip);
+        });
+        block.appendChild(wb);
+      });
+    });
+    c.appendChild(block);
+  });
+}
+function dropRP(sp, ri, li) {
+  if (!rpSel || rpSel.ri != ri || rpSel.li != li) return;
+  if (sp.classList.contains('correct')) return;
+  sp.textContent = rpSel.word;
+  if (rpSel.word === sp.dataset.answer) {
+    sp.classList.add('correct');
+    document.querySelectorAll('.wb-chip[data-ri="' + ri + '"][data-li="' + li + '"]').forEach(c => c.classList.add('used'));
+    rpCount++; scores.rp = rpCount; nudgeProgress();
+  } else {
+    sp.classList.add('wrong');
+    setTimeout(() => { sp.classList.remove('wrong'); sp.textContent = '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0'; }, 900);
+  }
+  rpSel = null;
+}
+function checkRP() { document.getElementById('rp-score').textContent = rpCount + ' / ' + MAX.rp; document.getElementById('tbtn-rp').classList.add('done'); }
+function resetRP() { buildRP(); document.getElementById('tbtn-rp').classList.remove('done'); }
+buildRP();
+</script>
+</body>
+</html>
